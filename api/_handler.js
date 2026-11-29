@@ -46,7 +46,12 @@ async function dataApi(req,res,user){const input=await body(req);const table=inp
  // Enforce row-level access on the server; never trust client-supplied owner IDs.
  if(table==='profiles'){
    if(user.role==='student'){values.push(user.id);where.push(`id=$${values.length}`);}
-   else if(user.role==='counselor'){values.push('student');where.push(`role=$${values.length}`);}
+   else if(user.role==='counselor'){
+     // Counselors may read their own profile (dashboard bootstrap) and student profiles,
+     // but must not read other staff/admin profiles.
+     const requestingOwnProfile=(Array.isArray(input.filters)||[]).some(f=>f&&f.column==='id'&&f.value===user.id);
+     if(!requestingOwnProfile){values.push('student');where.push(`role=$${values.length}`);}
+   }
  } else if(table==='career_assessments'||table==='career_plans'){
    if(user.role==='student'){values.push(user.id);where.push(`user_id=$${values.length}`);}
  } else if(table==='consultation_requests'){
