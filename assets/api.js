@@ -2,6 +2,7 @@
 class FutureQuery {
   constructor(table){ this.table=table; this.action='select'; this.data=null; this.filters=[]; this.sort=null; this.one=false; }
   select(){ this.action='select'; return this; }
+  count(){ this.action='count'; return this; }
   insert(data){ this.action='insert'; this.data=data; return this; }
   update(data){ this.action='update'; this.data=data; return this; }
   delete(){ this.action='delete'; return this; }

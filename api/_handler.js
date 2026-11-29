@@ -41,7 +41,7 @@ function validateData(table,data,action,user){if(!data||typeof data!=='object'||
  if(table==='career_plans'&&action==='update'&&!['student','admin'].includes(user.role))fail(403,'Akses ditolak.');
 }
 function addFilters(where,values,filters,allowed){for(const f of (Array.isArray(filters)?filters:[])){if(!f||!allowed.includes(f.column))continue;values.push(f.value);where.push(`"${f.column}"=$${values.length}`);}}
-async function dataApi(req,res,user){const input=await body(req);const table=input.table,action=input.action||'select';const spec=TABLES[table];if(!spec)fail(400,'Tabel tidak dikenal.');if(!['select','insert','update','delete'].includes(action))fail(400,'Operasi tidak didukung.');
+async function dataApi(req,res,user){const input=await body(req);const table=input.table,action=input.action||'select';const spec=TABLES[table];if(!spec)fail(400,'Tabel tidak dikenal.');if(!['select','count','insert','update','delete'].includes(action))fail(400,'Operasi tidak didukung.');
  const values=[],where=[];addFilters(where,values,input.filters,spec.columns);
  // Enforce row-level access on the server; never trust client-supplied owner IDs.
  if(table==='profiles'){
@@ -58,6 +58,11 @@ async function dataApi(req,res,user){const input=await body(req);const table=inp
  } else if(table==='career_resources'){
    if(user.role==='student'){where.push('published=true');}
    if(user.role==='counselor'){values.push(user.id);where.push(`created_by=$${values.length}`);}
+ }
+ if(action==='count'){
+   if(table==='career_fields'&&!isStaff(user))fail(403,'Akses ditolak.');
+   const result=await db().query(`SELECT COUNT(*)::int AS count FROM ${table}`+(where.length?' WHERE '+where.join(' AND '):''),values);
+   return send(res,200,{data:result.rows[0].count});
  }
  if(action==='select'){
    if(table==='career_fields'&&!isStaff(user)){} // public read

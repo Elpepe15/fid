@@ -40,14 +40,14 @@ function iconText(name){return ({"clipboard-check":"✓","graduation-cap":"⌂",
 async function loadHome(role){
  let stats=[];
  if(role==="student"){
-  const [a,p,c]=await Promise.all([db.from("career_assessments").select("*").order("created_at",{ascending:false}),db.from("career_plans").select("*"),db.from("consultation_requests").select("*")]);
-  stats=[["ASESMEN",a.data?.length||0,"Hasil refleksi tersimpan"],["RENCANA KARIER",p.data?.length||0,"Target yang dibuat"],["KONSULTASI",c.data?.length||0,"Pengajuan konsultasi"]];
+  const [a,p,c]=await Promise.all([db.from("career_assessments").count(),db.from("career_plans").count(),db.from("consultation_requests").count()]);
+  stats=[["ASESMEN",a.data??0,"Hasil refleksi tersimpan"],["RENCANA KARIER",p.data??0,"Target yang dibuat"],["KONSULTASI",c.data??0,"Pengajuan konsultasi"]];
  }else if(role==="counselor"){
-  const [s,a,c]=await Promise.all([db.from("profiles").select("*"),db.from("career_assessments").select("*"),db.from("consultation_requests").select("*")]);
-  stats=[["SISWA",s.data?.length||0,"Siswa terdaftar"],["ASESMEN",a.data?.length||0,"Hasil asesmen"],["MENUNGGU",(c.data||[]).filter(x=>x.status==="pending").length,"Konsultasi perlu tindak lanjut"]];
+  const [s,a,c]=await Promise.all([db.from("profiles").eq("role","student").count(),db.from("career_assessments").count(),db.from("consultation_requests").eq("status","pending").count()]);
+  stats=[["SISWA",s.data??0,"Siswa terdaftar"],["ASESMEN",a.data??0,"Hasil asesmen"],["MENUNGGU",c.data??0,"Konsultasi perlu tindak lanjut"]];
  }else{
-  const {data:u}=await db.from("profiles").select("*");const rows=u||[];
-  stats=[["PENGGUNA",rows.length,"Akun terdaftar"],["SISWA",rows.filter(x=>x.role==="student").length,"Pengguna siswa"],["GURU BK",rows.filter(x=>x.role==="counselor").length,"Konselor terdaftar"]];
+  const [u,s,c]=await Promise.all([db.from("profiles").count(),db.from("profiles").eq("role","student").count(),db.from("profiles").eq("role","counselor").count()]);
+  stats=[["PENGGUNA",u.data??0,"Akun terdaftar"],["SISWA",s.data??0,"Pengguna siswa"],["GURU BK",c.data??0,"Konselor terdaftar"]];
  }
  $("#home-stats").innerHTML=stats.map(([a,b,c])=>`<article><small>${a}</small><b>${b}</b><span>${c}</span></article>`).join("");
 }
