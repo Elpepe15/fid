@@ -1,5 +1,0 @@
-const msg=document.getElementById('auth-message');
-function showMessage(text,error=false){if(msg){msg.textContent=text;msg.className='message '+(error?'error':'success');}}
-async function submitAuth(form,endpoint){form.addEventListener('submit',async e=>{e.preventDefault();const button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='Memproses...';}const values=Object.fromEntries(new FormData(form).entries());try{const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(values)});const data=await r.json();if(!r.ok)throw new Error(data.error||'Permintaan gagal.');location.href='dashboard.html';}catch(err){showMessage(err.message,true);if(button){button.disabled=false;button.textContent=endpoint.endsWith('login')?'Masuk ke akun →':'Daftar akun →';}}});}
-const login=document.getElementById('login-form');if(login)submitAuth(login,'/api/auth/login');
-const register=document.getElementById('register-form');if(register)submitAuth(register,'/api/auth/register');
