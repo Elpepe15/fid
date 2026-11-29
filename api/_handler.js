@@ -44,23 +44,13 @@ function addFilters(where,values,filters,allowed){for(const f of (Array.isArray(
 async function dataApi(req,res,user){const input=await body(req);const table=input.table,action=input.action||'select';const spec=TABLES[table];if(!spec)fail(400,'Tabel tidak dikenal.');if(!['select','insert','update','delete'].includes(action))fail(400,'Operasi tidak didukung.');
  const values=[],where=[];addFilters(where,values,input.filters,spec.columns);
  // Enforce row-level access on the server; never trust client-supplied owner IDs.
- 
-if (table === 'profiles') {
-  if (user.role === 'student') {
-    values.push(user.id);
-    where.push(`id=$${values.length}`);
-  } else if (user.role === 'counselor') {
-    const ownProfile = (input.filters || []).some(
-      f => f && f.column === 'id' && f.value === user.id
-    );
-
-    // Counselor boleh membaca profilnya sendiri.
-    // Jika mengambil daftar profil, hanya tampilkan siswa.
-    if (!ownProfile) {
-      values.push('student');
-      where.push(`role=$${values.length}`);
-    }
-  }
+ if(table==='profiles'){
+   if(user.role==='student'){values.push(user.id);where.push(`id=$${values.length}`);}
+   else if(user.role==='counselor'){
+     values.push(user.id); const ownIdParam=`$${values.length}`;
+     values.push('student'); const studentRoleParam=`$${values.length}`;
+     where.push(`(id=${ownIdParam} OR role=${studentRoleParam})`);
+   }
  } else if(table==='career_assessments'||table==='career_plans'){
    if(user.role==='student'){values.push(user.id);where.push(`user_id=$${values.length}`);}
  } else if(table==='consultation_requests'){
@@ -97,6 +87,14 @@ if (table === 'profiles') {
  if(table==='consultation_requests'&&!isStaff(user))fail(403,'Akses ditolak.');
  if(table==='career_resources'&&user.role==='counselor'&&action==='delete'){} 
  if(action==='delete'){
+   if(table==='profiles'){
+     if(user.role!=='admin')fail(403,'Hanya Admin yang dapat menghapus akun.');
+     const idFilter=(input.filters||[]).find(f=>f&&f.column==='id'&&f.value);
+     if(!idFilter)fail(400,'ID akun wajib ditentukan untuk penghapusan.');
+     if(String(idFilter.value)===String(user.id))fail(400,'Akun Admin yang sedang digunakan tidak dapat dihapus.');
+     const result=await db().query('DELETE FROM profiles WHERE id=$1 RETURNING id',[idFilter.value]);
+     return send(res,200,{data:result.rowCount});
+   }
    if(table!=='career_resources'||user.role!=='admin'&&user.role!=='counselor')fail(403,'Penghapusan tidak diizinkan.');
    const result=await db().query(`DELETE FROM ${table} WHERE ${where.join(' AND ')} RETURNING ${spec.columns[0]}`,values);return send(res,200,{data:result.rowCount});
  }
