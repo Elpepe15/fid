@@ -44,14 +44,23 @@ function addFilters(where,values,filters,allowed){for(const f of (Array.isArray(
 async function dataApi(req,res,user){const input=await body(req);const table=input.table,action=input.action||'select';const spec=TABLES[table];if(!spec)fail(400,'Tabel tidak dikenal.');if(!['select','insert','update','delete'].includes(action))fail(400,'Operasi tidak didukung.');
  const values=[],where=[];addFilters(where,values,input.filters,spec.columns);
  // Enforce row-level access on the server; never trust client-supplied owner IDs.
- if(table==='profiles'){
-   if(user.role==='student'){values.push(user.id);where.push(`id=$${values.length}`);}
-   else if(user.role==='counselor'){
-     // Counselors may read their own profile (dashboard bootstrap) and student profiles,
-     // but must not read other staff/admin profiles.
-     const requestingOwnProfile=(Array.isArray(input.filters)||[]).some(f=>f&&f.column==='id'&&f.value===user.id);
-     if(!requestingOwnProfile){values.push('student');where.push(`role=$${values.length}`);}
-   }
+ 
+if (table === 'profiles') {
+  if (user.role === 'student') {
+    values.push(user.id);
+    where.push(`id=$${values.length}`);
+  } else if (user.role === 'counselor') {
+    const ownProfile = (input.filters || []).some(
+      f => f && f.column === 'id' && f.value === user.id
+    );
+
+    // Counselor boleh membaca profilnya sendiri.
+    // Jika mengambil daftar profil, hanya tampilkan siswa.
+    if (!ownProfile) {
+      values.push('student');
+      where.push(`role=$${values.length}`);
+    }
+  }
  } else if(table==='career_assessments'||table==='career_plans'){
    if(user.role==='student'){values.push(user.id);where.push(`user_id=$${values.length}`);}
  } else if(table==='consultation_requests'){
