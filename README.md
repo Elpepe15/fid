@@ -56,3 +56,11 @@ Registrasi publik selalu membuat role `student`. Role Admin/Guru BK tidak dapat 
 npm install
 ```
 Jalankan menggunakan Vercel CLI agar routing Functions sama dengan deployment, setelah mengisi environment variables lokal (`.env.local`).
+
+## 8. Halaman workspace berdasarkan peran
+- `dashboard.html` menjadi halaman ringkasan untuk Siswa, Guru BK, dan Admin.
+- `module.html?view=...` menjadi halaman terpisah untuk setiap layanan sesuai role akun.
+- `assets/module.js` menangani tampilan dan interaksi halaman modul; `assets/dashboard.js` menangani ringkasan dan navigasi.
+- Materi eksplorasi bidang karier dan informasi pendidikan pada versi ini merupakan konten pengantar statis. Konten yang dikelola melalui Admin/Guru BK tersimpan pada tabel `career_resources` dan `career_fields`.
+- Rekomendasi karier menggunakan hasil refleksi asesmen sederhana sebagai bahan eksplorasi, bukan hasil tes psikologis tervalidasi atau penentu pilihan karier.
+- Fitur upload berkas, penjadwalan kalender terintegrasi, backup otomatis, dan catatan konseling privat terstruktur belum tersedia.
